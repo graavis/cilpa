@@ -13,11 +13,9 @@ A granular loop synthesizer with Casio VL-1 inspired tones, fluttery texture and
 
 ## Install
 
-Get the installer from the [releases page](../../releases).
-
 | | Mac | Windows |
 |---|---|---|
-| File | `Cilpa-alpha-0.3.0.pkg` | `Cilpa-alpha-0.3.0-win.zip` |
+| Download | [Cilpa-alpha-0.3.0.pkg](../../raw/main/downloads/Cilpa-alpha-0.3.0.pkg) | [Cilpa-alpha-0.3.0-win.zip](../../raw/main/downloads/Cilpa-alpha-0.3.0-win.zip) |
 | Format | Audio Unit, for Logic Pro | VST3, for Cubase, Ableton Live 10.1+, Reason 12.5+ |
 | Needs | macOS 11 or later, Apple silicon or Intel | 64-bit Windows 10 or 11 |
 
@@ -43,6 +41,7 @@ This is an alpha. The Windows version has passed Steinberg's VST3 validator unde
 
 | Folder | What is in it |
 |---|---|
+| `downloads/` | The installers |
 | `src/` | Sound engine, parameters, presets, Audio Unit wrapper |
 | `ui/` | The window, in HTML and JavaScript |
 | `win/` | VST3 wrapper, Windows window and installer |

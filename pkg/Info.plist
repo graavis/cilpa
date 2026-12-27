@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleExecutable</key><string>Cilpa</string>
+  <key>CFBundleIdentifier</key><string>audio.cilpa.alpha.component</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>Cilpa</string>
+  <key>CFBundlePackageType</key><string>BNDL</string>
+  <key>CFBundleShortVersionString</key><string>0.3.0</string>
+  <key>CFBundleVersion</key><string>0.3.0</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>AudioComponents</key><array><dict>
+    <key>type</key><string>aumu</string>
+    <key>subtype</key><string>Clpa</string>
+    <key>manufacturer</key><string>Dvis</string>
+    <key>name</key><string>Cilpa: Cilpa (alpha)</string>
+    <key>description</key><string>Granular loop synthesizer</string>
+    <key>version</key><integer>768</integer>
+    <key>factoryFunction</key><string>CilpaFactory</string>
+    <key>sandboxSafe</key><true/>
+    <key>tags</key><array><string>Synthesizer</string></array>
+  </dict></array>
+</dict></plist>

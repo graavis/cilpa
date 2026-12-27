@@ -22,3 +22,7 @@ Windows Settings > Apps > Cilpa (alpha) > Uninstall.
 
 This is the first Windows version and has not been tried in every app. If something looks or sounds wrong,
 note which music app and Windows version you use, and send a screenshot.
+
+Licences
+Cilpa's own code is under the MIT License (LICENSE.txt). Other parts are listed in THIRD-PARTY-LICENSES.txt.
+VST is a registered trademark of Steinberg Media Technologies GmbH.

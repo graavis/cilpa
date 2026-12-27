@@ -41,7 +41,7 @@ x86_64-w64-mingw32-windres -I"$O" cilpa.rc "$O/cilpa.res.o"
 B="$OUT/Cilpa.vst3"; rm -rf "$B"; mkdir -p "$B/Contents/x86_64-win" "$B/Contents/Resources"
 $CXX -shared $LINK -o "$B/Contents/x86_64-win/Cilpa.vst3" "${OBJS[@]}" "$O/cilpa.res.o" -lole32 -luuid -lshell32 -lgdi32 -luser32
 cp "$WV/build/native/x64/WebView2Loader.dll" "$B/Contents/x86_64-win/"
-{ cat ../pkg/FONT-LICENSE.txt; printf '\n\n==== WebView2Loader.dll (Microsoft) ====\n\n'; cat "$WV/LICENSE.txt"; printf '\n\n==== VST 3 SDK (Steinberg) ====\n\n'; cat "$SDK/pluginterfaces/LICENSE.txt"; } > "$B/Contents/Resources/Licenses.txt"
+cat ../LICENSE <(echo) ../THIRD-PARTY-LICENSES.txt > "$B/Contents/Resources/Licenses.txt" # update that file when the SDK, WebView2 or the compiler changes
 echo "built $B"; x86_64-w64-mingw32-objdump -p "$B/Contents/x86_64-win/Cilpa.vst3" | grep "DLL Name" | sort | tr -s '\n\t' ' '; echo
 
 if [ -e installer.nsi ]; then makensis -V2 -DVER="$VER" -DBUNDLE="$B" -DOUT="$OUT/Cilpa-alpha-$VER-win.exe" installer.nsi; echo "built $OUT/Cilpa-alpha-$VER-win.exe"; fi

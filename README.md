@@ -15,36 +15,36 @@ A granular loop synthesizer with Casio VL-1 inspired tones, fluttery texture and
 
 | | Mac | Windows | Linux |
 |---|---|---|---|
-| Download | [Cilpa-alpha-0.4.0.pkg](../../raw/main/downloads/Cilpa-alpha-0.4.0.pkg) | [Cilpa-alpha-0.4.0-win.zip](../../raw/main/downloads/Cilpa-alpha-0.4.0-win.zip) | [Cilpa-alpha-0.4.0-linux.tar.gz](../../raw/main/downloads/Cilpa-alpha-0.4.0-linux.tar.gz) |
-| Format | Audio Unit, for Logic Pro | VST®3, for Cubase, Ableton Live 10.1+, Reason 12.5+ | VST®3, for Ardour, Bitwig Studio, REAPER |
+| Download | [Cilpa-alpha-0.5.0.pkg](../../raw/main/downloads/Cilpa-alpha-0.5.0.pkg) | [Cilpa-alpha-0.5.0-win.zip](../../raw/main/downloads/Cilpa-alpha-0.5.0-win.zip) | [Cilpa-alpha-0.5.0-linux.tar.gz](../../raw/main/downloads/Cilpa-alpha-0.5.0-linux.tar.gz) |
+| Format | Audio Unit, for Logic Pro, and VST®3, for Cubase, Ableton Live 10.1+, Bitwig Studio, REAPER | VST®3, for Cubase, Ableton Live 10.1+, Reason 12.5+ | VST®3, for Ardour, Bitwig Studio, REAPER |
 | Needs | macOS 11 or later, Apple silicon or Intel | 64-bit Windows 10 or 11 | 64-bit Intel or AMD, a Linux from 2018 or later, WebKitGTK for the window |
 
 <img src="docs/vst-compatible-logo.png" alt="VST Compatible" width="110">
 
 The Mac and Windows installers are not signed, so your computer will warn you the first time.
 
-- **Mac:** quit Logic and open the `.pkg`. If macOS blocks it, go to System Settings > Privacy & Security and choose Open Anyway. Cilpa is then under AU Instruments > Cilpa.
+- **Mac:** quit your music app and open the `.pkg`. If macOS blocks it, go to System Settings > Privacy & Security and choose Open Anyway. In Logic, Cilpa is then under AU Instruments > Cilpa. Other apps list Cilpa (alpha) among their VST3 instruments. If you want only one of the two, choose Customize in the installer.
 - **Windows:** close your music app, unzip, and open the `.exe`. If Windows says it protected your PC, choose More info, then Run anyway.
 - **Linux:** close your music app, unpack the download, and run `./install.sh` in a terminal in its folder. It installs for you alone, in `~/.vst3`, and tells you if WebKitGTK is missing.
 
 When its window opens, Cilpa reads the newest version number from this repository and shows a download link if yours is older. It sends nothing about you or your music, and works the same offline.
 
-This is an alpha. The Windows version passes Steinberg's VST3 validator under Wine, but had not been tried on a real Windows PC or in a music app when 0.4.0 was made. The Linux version passes the validator too, and has been tried in Ardour 8 and Carla.
+This is an alpha. The Mac VST3 is new in 0.5.0. It passes Steinberg's VST3 validator, but had not been tried in a music app when 0.5.0 was made. The Windows version passes the validator under Wine, but had not been tried on a real Windows PC or in a music app when 0.5.0 was made. The Linux version passes the validator too, and has been tried in Ardour 8 and Carla.
 
 ## Build
 
-**Mac**, with the Xcode command line tools:
+**Mac**, with the Xcode command line tools and the VST 3 SDK (see the top of [`build.sh`](build.sh)):
 
 ```sh
-./build.sh        # component and installer, into build/
-./build.sh test   # also runs auval and the test host
+SDK=... ./build.sh        # Audio Unit, VST3 and installer, into build/
+SDK=... ./build.sh test   # also runs auval, Steinberg's validator and the test hosts
 ```
 
 **Windows**, cross-compiled on Linux: see the top of [`win/build.sh`](win/build.sh) for what it needs.
 
 **Linux:** see the top of [`linux/build.sh`](linux/build.sh).
 
-**New release:** raise the version in `src/Version.h`, `pkg/Info.plist`, `win/cilpa.rc` and `win/README.txt`, put the installers in `downloads/`, update the links above, and last of all raise the number in `latest.json`. That number is what makes older copies show "Update available".
+**New release:** raise the version in `src/Version.h`, `pkg/Info.plist`, `mac/Info.plist`, `win/cilpa.rc` and `win/README.txt`, put the installers in `downloads/`, update the links above, and last of all raise the number in `latest.json`. That number is what makes older copies show "Update available".
 
 ## Where things are
 
@@ -53,6 +53,7 @@ This is an alpha. The Windows version passes Steinberg's VST3 validator under Wi
 | `downloads/` | The installers |
 | `src/` | Sound engine, parameters, presets, Audio Unit and VST3 wrappers |
 | `ui/` | The window, in HTML and JavaScript |
+| `mac/` | Mac window of the VST3 |
 | `win/` | Windows window and installer |
 | `linux/` | Linux window and install script |
 | `pkg/` | Mac installer files |

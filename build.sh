@@ -74,6 +74,7 @@ if [ "${1:-}" = test ]; then
 
   HF="-std=c++17 -O1 -DRELEASE=1 -DNDEBUG '-I$SDK' -w"
   compile host "$HF" "${COMMON[@]}" "$P"/common/{memorystream,readfile,commonstringconvert}.cpp "$P"/common/threadchecker_mac.mm "$P"/vst/hosting/module_mac.mm "$P"/vst/hosting/{module,hostclasses,parameterchanges,eventlist,pluginterfacesupport,processdata,connectionproxy,plugprovider}.cpp "$P"/vst/vstpresetfile.cpp "$P"/vst/utility/{stringconvert,testing,vst2persistence}.cpp; HOST_O=("${OBJS[@]}")
+  # [!m]: miditovsttest.cpp needs the SDK's audiohost sample and only runs in the validator's own -selftest
   compile host "$HF" "$P"/main/moduleinit.cpp "$P"/vst/moduleinfo/moduleinfoparser.cpp "$P"/vst/hosting/test/[!m]*.cpp "$P"/vst/testsuite/*.cpp "$P"/vst/testsuite/*/*.cpp "$SDK"/public.sdk/samples/vst-hosting/validator/source/*.cpp
   clang++ -o "$B/validator" "${HOST_O[@]}" "${OBJS[@]}" -framework Cocoa
   compile host "$HF -x objective-c++ -fobjc-arc" tools/hosttest.cpp; clang++ -fobjc-arc -o "$B/vst3test" "${HOST_O[@]}" "${OBJS[@]}" -framework Cocoa -framework WebKit

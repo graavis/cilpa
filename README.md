@@ -26,6 +26,8 @@ The installers are not signed, so your computer will warn you the first time.
 - **Mac:** quit Logic and open the `.pkg`. If macOS blocks it, go to System Settings > Privacy & Security and choose Open Anyway. Cilpa is then under AU Instruments > Cilpa.
 - **Windows:** close your music app, unzip, and open the `.exe`. If Windows says it protected your PC, choose More info, then Run anyway.
 
+When its window opens, Cilpa reads the newest version number from this repository and shows a download link if yours is older. It sends nothing about you or your music, and works the same offline.
+
 This is an alpha. The Windows version has passed Steinberg's VST3 validator under Wine, but had not been tried on a real Windows PC or in a music app when 0.3.0 was made.
 
 ## Build
@@ -38,6 +40,8 @@ This is an alpha. The Windows version has passed Steinberg's VST3 validator unde
 ```
 
 **Windows**, cross-compiled on Linux: see the top of [`win/build.sh`](win/build.sh) for what it needs.
+
+**New release:** raise the version in `src/Version.h` and `pkg/Info.plist`, put the installers in `downloads/`, update the links above, and last of all raise the number in `latest.json`. That number is what makes older copies show "Update available".
 
 ## Where things are
 

@@ -1,11 +1,12 @@
 // Cilpa (alpha): describes the parameters and presets to the interface as JSON.
 #pragma once
 #include "CilpaEngine.h"
+#include "Version.h"
 #include <string>
 
 namespace cilpa {
 inline std::string describeJson() {
-    std::string s = "{\"params\":["; char b[256];
+    std::string s = "{\"version\":\"" CILPA_VERSION "\",\"params\":["; char b[256];
     for (int i = 0; i < kNumParams; ++i) {
         const ParamDef& d = kParams[i];
         snprintf(b, sizeof b, "%s{\"key\":\"%s\",\"name\":\"%s\",\"min\":%g,\"max\":%g,\"def\":%g,\"unit\":%d,\"log\":%d,\"choices\":[",

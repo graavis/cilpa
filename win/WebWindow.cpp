@@ -234,6 +234,7 @@ private:
         }
         if (t == "focus") { SetFocus(parent_); return; } // hand the keyboard back, so the space bar still plays the song
         if (t == "name") { if (!f[3].empty() && f[3].size() <= 120) host_.uiName(f[3]); return; }
+        if (t == "update") { ShellExecuteW(nullptr, L"open", wide(CILPA_DOWNLOAD_URL).c_str(), nullptr, nullptr, SW_SHOWNORMAL); return; }
         if (i < 0) return;
         if (t == "note") { if (i < 128 && v >= 0 && v < 128) host_.uiNote(i, int(v)); return; }
         if (t == "preset") { if (i < kNumPresets) host_.uiPreset(i); return; }

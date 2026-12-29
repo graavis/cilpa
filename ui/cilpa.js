@@ -273,10 +273,27 @@ function randomize() {
   send({ t: "name", name: title }); presetNo = -1; presetName = title; showPreset();
 }
 
+// ------------------------------------------------------------ update notice
+// Each time the window opens, read the newest version number from the public repository. Offline,
+// blocked or unreadable: say nothing. Only a number is taken from there; the plug-in knows the address.
+const LATEST = "https://raw.githubusercontent.com/graavis/cilpa/main/latest.json";
+function newer(a, b) { // is version a newer than version b?
+  const [x, y] = [a, b].map(v => /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(v) ? v.split(".").map(Number) : null); if (!x || !y) return false;
+  const i = x.findIndex((n, k) => n !== y[k]); return i >= 0 && x[i] > y[i];
+}
+async function checkForUpdate(mine) {
+  const b = $("update"); if (!b || !mine) return;
+  try {
+    const r = await fetch(LATEST, { credentials: "omit", referrerPolicy: "no-referrer" }); if (!r.ok) return;
+    const { version } = await r.json(); if (!newer(version, mine)) return;
+    b.title = `You have ${mine}. The newest is ${version}.`; b.onclick = () => send({ t: "update" }); b.hidden = false;
+  } catch { }
+}
+
 // ------------------------------------------------------------ host connection
 const paint = i => painters[i] && painters[i]();
 window.cilpa = {
-  init(d) { P = d.params; presets = d.presets; groups = d.groups; peaks = d.peaks; tones = d.tones; P.forEach((p, i) => { ix[p.key] = i; val[i] = p.def; }); buildDigits(); buildKnobs(); buildModes(); buildSource(); buildPresets(); buildKeys(); sizeScene(); P.forEach((_, i) => paint(i)); showPreset(); requestAnimationFrame(loop); },
+  init(d) { P = d.params; presets = d.presets; groups = d.groups; peaks = d.peaks; tones = d.tones; P.forEach((p, i) => { ix[p.key] = i; val[i] = p.def; }); buildDigits(); buildKnobs(); buildModes(); buildSource(); buildPresets(); buildKeys(); sizeScene(); P.forEach((_, i) => paint(i)); showPreset(); requestAnimationFrame(loop); checkForUpdate(d.version); },
   update(s) {
     if (!P.length) return;
     s.p.forEach((v, i) => { if (!held.has(i) && v !== val[i]) { val[i] = v; paint(i); } });

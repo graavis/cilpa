@@ -511,6 +511,7 @@ extern "C" __attribute__((visibility("default"))) void* CilpaFactory(const Audio
         NSString* n = d[@"name"]; if (![n isKindOfClass:[NSString class]] || n.length == 0 || n.length > 60) return;
         AUPreset p{-1, (__bridge CFStringRef)n}; AudioUnitSetProperty(_unit, kAudioUnitProperty_PresentPreset, kAudioUnitScope_Global, 0, &p, sizeof p); return;
     }
+    if ([t isEqualToString:@"update"]) { [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@CILPA_DOWNLOAD_URL]]; return; }
     if (![i isKindOfClass:[NSNumber class]]) return;
     if ([t isEqualToString:@"preset"]) {
         if (i.intValue < 0 || i.intValue >= kNumPresets) return;

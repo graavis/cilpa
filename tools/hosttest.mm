@@ -1,4 +1,4 @@
-// A tiny host: loads the installed Cilpa, plays it, checks saved state, opens its
+// A tiny host: loads the test copy of Cilpa that build.sh installs (type code ClpT), plays it, checks saved state, opens its
 // view, drives a control from the page and saves a picture. usage: hosttest <out dir>
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AUCocoaUIView.h>
@@ -23,7 +23,7 @@ static void spin(double s, bool audio) { NSDate* end = [NSDate dateWithTimeInter
 int main(int argc, char** argv) { @autoreleasepool {
     NSString* dir = argc > 1 ? @(argv[1]) : @".";
     [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
-    AudioComponentDescription d{'aumu', 'Clpa', 'Dvis', 0, 0}; AudioComponent c = AudioComponentFindNext(nullptr, &d);
+    AudioComponentDescription d{'aumu', 'ClpT', 'Dvis', 0, 0}; AudioComponent c = AudioComponentFindNext(nullptr, &d);
     if (!c) { puts("FAIL component not found"); return 1; }
     OK(AudioComponentInstanceNew(c, &au)); OK(AudioUnitInitialize(au));
     CFArrayRef pr; UInt32 z = sizeof pr; OK(AudioUnitGetProperty(au, kAudioUnitProperty_FactoryPresets, 0, 0, &pr, &z));

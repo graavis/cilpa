@@ -1,4 +1,4 @@
-// Cilpa (alpha) for Windows and Linux: a VST3 instrument around the same engine, presets and page as the Mac version.
+// Cilpa (alpha): a VST3 instrument for Windows, Mac and Linux, around the same engine, presets and page as the Audio Unit.
 #include "public.sdk/source/vst/vstsinglecomponenteffect.h" // must come before other SDK headers
 #include "public.sdk/source/common/pluginview.h"
 #include "public.sdk/source/main/pluginfactory.h"
@@ -9,13 +9,15 @@
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "pluginterfaces/vst/ivstprocesscontext.h"
+#include "Numbers.h"
 #include "WebWindow.h"
 #include "Version.h"
 #include <algorithm>
-#include <charconv>
 #include <mutex>
 #include <vector>
+#ifndef __aarch64__
 #include <xmmintrin.h>
+#endif
 
 using namespace Steinberg;
 using namespace Steinberg::Vst;
@@ -25,9 +27,27 @@ namespace {
 
 #ifdef _WIN32
 const FIDString kWindowType = kPlatformTypeHWND;
+#elif defined __APPLE__
+const FIDString kWindowType = kPlatformTypeNSView;
 #else
 const FIDString kWindowType = kPlatformTypeX11EmbedWindowID;
 #endif
+
+// Treats vanishingly small numbers as zero for as long as it lives: they are inaudible and slow.
+struct NoTinyNumbers {
+#ifdef __aarch64__
+    NoTinyNumbers() { __asm__ volatile("mrs %0, fpcr" : "=r"(old_)); set(old_ | 1ull << 24); }
+    ~NoTinyNumbers() { set(old_); }
+private:
+    static void set(unsigned long long v) { __asm__ volatile("msr fpcr, %0" : : "r"(v)); }
+    unsigned long long old_;
+#else
+    NoTinyNumbers() : old_(_mm_getcsr()) { _mm_setcsr(old_ | 0x8040); }
+    ~NoTinyNumbers() { _mm_setcsr(old_); }
+private:
+    unsigned old_;
+#endif
+};
 
 // Never change these: songs refer to them. Sound parameters use their place in the ParamID list.
 const FUID kCilpaUID(0x43696C70, 0x61447669, 0x73416C70, 0x68615633);
@@ -81,10 +101,10 @@ public:
         if (d.choices) { for (int i = 0; d.choices[i]; ++i) if (sameText(b, d.choices[i])) { n = toNorm(id_, i); return true; } }
         for (char* c = b; *c; ++c) if (*c == ',') *c = '.';
         const char* s = b; while (*s == ' ' || *s == '+') ++s;
-        double v; auto r = std::from_chars(s, s + strlen(s), v); if (r.ec != std::errc()) return false;
-        while (*r.ptr == ' ') ++r.ptr;
-        if (d.unit == cilpa::U_HZ && (*r.ptr == 'k' || *r.ptr == 'K')) v *= 1000;
-        if (d.unit == cilpa::U_MS && (*r.ptr == 's' || *r.ptr == 'S')) v *= 1000;
+        double v; const char* unit = cilpa::readNumber(s, s + strlen(s), v); if (!unit) return false;
+        while (*unit == ' ') ++unit;
+        if (d.unit == cilpa::U_HZ && (*unit == 'k' || *unit == 'K')) v *= 1000;
+        if (d.unit == cilpa::U_MS && (*unit == 's' || *unit == 'S')) v *= 1000;
         n = toNorm(id_, std::min<double>(d.max, std::max<double>(d.min, v))); return true;
     }
 private:
@@ -110,6 +130,9 @@ public:
         double k = std::min(4., std::max(.5, std::fabs(kw - now) >= std::fabs(kh - now) ? kw : kh)); size(*r, k); return kResultTrue;
     }
     tresult PLUGIN_API setContentScaleFactor(ScaleFactor f) override {
+#ifdef __APPLE__
+        return kResultFalse; // macOS does this itself: sizes here are in points, not pixels
+#endif
         if (!(f >= .5f && f <= 8.f)) return kInvalidArgument;
         told_ = true; if (std::fabs(f - scale_) > .001) rescale(f); return kResultTrue;
     }
@@ -167,7 +190,7 @@ public:
     uint32 PLUGIN_API getTailSamples() override { return kInfiniteTail; }
 
     tresult PLUGIN_API process(ProcessData& d) override {
-        const unsigned fp = _mm_getcsr(); _mm_setcsr(fp | 0x8040); // treat vanishingly small numbers as zero
+        NoTinyNumbers fast;
         gather(d);
         float* out[2] = {nullptr, nullptr};
         if (d.numOutputs > 0 && d.outputs && d.outputs[0].numChannels >= 2 && d.outputs[0].channelBuffers32) { out[0] = d.outputs[0].channelBuffers32[0]; out[1] = d.outputs[0].channelBuffers32[1]; d.outputs[0].silenceFlags = 0; }
@@ -179,7 +202,7 @@ public:
             apply(e);
         }
         if (at < d.numSamples && sound) engine_.render(out[0] + at, out[1] + at, d.numSamples - at);
-        _mm_setcsr(fp); return kResultOk;
+        return kResultOk;
     }
 
     // -------------------------------------------------------- parameters, as the host sees them
@@ -202,9 +225,8 @@ public:
     // -------------------------------------------------------- saved state: lines of "key value"
     tresult PLUGIN_API getState(IBStream* s) override {
         if (!s) return kInvalidArgument;
-        char b[32]; auto num = [&](auto v) { return std::string(b, std::to_chars(b, b + sizeof b, v).ptr); };
-        std::string t = "cilpa 1\nversion " CILPA_VERSION "\npreset " + num(int(preset_)) + "\nprogram " + num(int(program_)) + "\nname " + name() + "\n";
-        for (int i = 0; i < kNumParams; ++i) t += std::string(kParams[i].key) + " " + num(engine_.get(i)) + "\n";
+        std::string t = "cilpa 1\nversion " CILPA_VERSION "\npreset " + std::to_string(int(preset_)) + "\nprogram " + std::to_string(int(program_)) + "\nname " + name() + "\n";
+        for (int i = 0; i < kNumParams; ++i) t += std::string(kParams[i].key) + " " + cilpa::exactNumber(engine_.get(i)) + "\n";
         int32 done = 0; return s->write(t.data(), int32(t.size()), &done) == kResultOk && done == int32(t.size()) ? kResultOk : kResultFalse;
     }
     tresult PLUGIN_API setState(IBStream* s) override {
@@ -221,7 +243,7 @@ public:
                 if (key == "name") title = value.substr(0, 120);
                 else if (key == "preset") std::from_chars(f, l, preset);
                 else if (key == "program") std::from_chars(f, l, program);
-                else for (int i = 0; i < kNumParams; ++i) if (key == kParams[i].key && std::from_chars(f, l, x).ec == std::errc() && std::isfinite(x)) v[i] = x;
+                else for (int i = 0; i < kNumParams; ++i) if (key == kParams[i].key && cilpa::readNumber(f, l, x) && std::isfinite(x)) v[i] = x;
             }
             at = e + 1;
         }
@@ -326,7 +348,7 @@ tresult PLUGIN_API CilpaView::attached(void* parent, FIDString type) {
         auto dpi = reinterpret_cast<UINT(WINAPI*)(HWND)>(reinterpret_cast<void*>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "GetDpiForWindow")));
         if (UINT d = dpi ? dpi(HWND(parent)) : 96) if (std::fabs(d / 96. - scale_) > .001) rescale(d / 96.);
     }
-#else
+#elif defined __linux__
     FUnknownPtr<Linux::IRunLoop> fromFrame(plugFrame), fromHost(owner_->host()); // the host's event loop: the frame has it, or else the host itself
     loop = fromFrame ? fromFrame.get() : fromHost.get();
 #endif

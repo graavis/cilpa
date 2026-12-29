@@ -1,7 +1,7 @@
-// Test host, for Windows and Linux: loads the plug-in the way a music app does.
+// Test host, for Windows, Mac and Linux: loads the plug-in the way a music app does.
 //   hosttest <Cilpa.vst3> play <dir> <first> <every>   plays presets, writes a wav of each
 //   hosttest <Cilpa.vst3> check                        parameters, program list, automation, saved state
-//   hosttest <Cilpa.vst3> window <seconds>             opens the plug-in window, plays a chord and reports what the window sends
+//   hosttest <Cilpa.vst3> window <seconds> [dir]       opens the plug-in window, plays a chord and reports what the window sends
 #include "../src/CilpaEngine.h"
 #include "public.sdk/source/common/memorystream.h"
 #include "public.sdk/source/vst/hosting/eventlist.h"
@@ -24,6 +24,10 @@
 #include <thread>
 #ifdef _WIN32
 #include <windows.h>
+#elif defined __APPLE__
+#import <Cocoa/Cocoa.h>
+#import <WebKit/WebKit.h>
+#include <unistd.h>
 #else
 #include <X11/Xlib.h>
 #include <poll.h>
@@ -150,6 +154,55 @@ static int window(Rig& g, double seconds) {
     run = false; audio.join(); g.active(false);
     printf("edits from the window: begin %d, set %d, end %d, restarts %d\n", begins.load(), edits.load(), ends.load(), restarts.load()); expect(begins == ends, "every begin has an end"); printf("%s", g.state().substr(0, 90).c_str()); return failures;
 }
+#elif defined __APPLE__
+struct Frame : IPlugFrame {
+    NSWindow* top = nil; int asked = 0;
+    tresult PLUGIN_API resizeView(IPlugView* v, ViewRect* r) override { ++asked; [top setContentSize:NSMakeSize(r->getWidth(), r->getHeight())]; return v->onSize(r); }
+    tresult PLUGIN_API queryInterface(const TUID, void** o) override { *o = nullptr; return kNoInterface; }
+    uint32 PLUGIN_API addRef() override { return 1; } uint32 PLUGIN_API release() override { return 1; }
+};
+static void pump(double seconds) { NSDate* end = [NSDate dateWithTimeIntervalSinceNow:seconds]; while (end.timeIntervalSinceNow > 0) @autoreleasepool { [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.01]]; } }
+static WKWebView* findWeb(NSView* v) { if ([v isKindOfClass:[WKWebView class]]) return (WKWebView*)v; for (NSView* s in v.subviews) if (WKWebView* w = findWeb(s)) return w; return nil; }
+static std::string ask(WKWebView* web, NSString* js) { // runs something in the page and waits for its answer
+    __block std::string out; __block bool done = false;
+    [web evaluateJavaScript:js completionHandler:^(id r, NSError* e) { out = [[(r ?: e) description] UTF8String] ?: ""; done = true; }];
+    for (int i = 0; i < 300 && !done; ++i) pump(.01); return out;
+}
+static void picture(WKWebView* web, NSString* path) {
+    __block bool done = false, ok = false;
+    [web takeSnapshotWithConfiguration:nil completionHandler:^(NSImage* im, NSError*) {
+        if (im) ok = [[[NSBitmapImageRep imageRepWithData:im.TIFFRepresentation] representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:path atomically:YES]; done = true; }];
+    for (int i = 0; i < 500 && !done; ++i) pump(.01); expect(ok, "picture of the window");
+}
+
+static int window(Rig& g, double seconds, const char* dir) { // also writes vst3-window.png and vst3-large.png into dir
+    [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+    g.active(true); std::atomic<bool> run{true};
+    std::thread audio([&] { int n = 0; while (run) { if (n % 200 == 20) for (int k : {48, 55, 64, 71}) g.note(k, .7f); if (n % 200 == 150) for (int k : {48, 55, 64, 71}) g.note(k, 0); g.block(960); ++n; usleep(20000); } });
+    for (int round = 0; round < 3; ++round) @autoreleasepool { // open, close and open again; the second time closed before the page can finish loading
+        Frame f; IPtr<IPlugView> v = owned(g.ctl->createView(ViewType::kEditor)); ViewRect r; v->getSize(&r);
+        f.top = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, r.getWidth(), r.getHeight()) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO]; f.top.releasedWhenClosed = NO; f.top.level = NSFloatingWindowLevel; [f.top orderFrontRegardless]; v->setFrame(&f);
+        NSView* parent = f.top.contentView; void* p = (__bridge void*)parent;
+        expect(v->isPlatformTypeSupported(kPlatformTypeNSView) == kResultTrue && v->attached(p, kPlatformTypeNSView) == kResultTrue, "window attached");
+        if (round == 1) pump(.05); else pump(round ? 3 : seconds);
+        __weak WKWebView* web = findWeb(parent); expect(web != nil, "the page is in the window");
+        if (round == 0) {
+            printf("     page: %s\n", ask(web, @"JSON.stringify([P.length, presets.length, $('cardTitle').textContent, live.notes.length, document.fonts.check('20px \"Cilpa Mincho\"'), innerWidth, innerHeight])").c_str());
+            picture(web, [@(dir) stringByAppendingPathComponent:@"vst3-window.png"]);
+            ask(web, @"window.f0 = frames; window.t0f = performance.now(); 0"); pump(3); printf("     frames per second: %s\n", ask(web, @"((frames - f0) * 1000 / (performance.now() - t0f)).toFixed(1)").c_str());
+            ask(web, @"send({t:'begin', i:ix.density}); setParam(ix.density, 33); send({t:'end', i:ix.density}); 0"); pump(.3);
+            expect(std::fabs(g.get(cilpa::P_DENSITY) - 33) < .01 && g.handler.last.count(cilpa::P_DENSITY), "a knob in the page reaches the host");
+            ask(web, @"send({t:'preset', i:5}); 0"); pump(.3); expect(g.state().find(std::string("name ") + cilpa::kPresets[5].title) != std::string::npos, "a preset picked in the page loads");
+            ask(web, @"randomize(); 0"); pump(.5); expect(g.state().find("\npreset -1\n") != std::string::npos, "Randomize names a new sound");
+            ViewRect w(0, 0, 1300, 700); v->checkSizeConstraint(&w); expect(w.getWidth() == 1300 && w.getHeight() == 875, "resizing keeps the proportions"); f.resizeView(v, &w); pump(1);
+            printf("     page after resizing: %s\n", ask(web, @"JSON.stringify([innerWidth, innerHeight])").c_str()); picture(web, [@(dir) stringByAppendingPathComponent:@"vst3-large.png"]);
+            expect(![web acceptsFirstResponder], "the page leaves the keyboard to the music app");
+        }
+        v->removed(); expect(parent.subviews.count == 0, "nothing left in the host's window"); v->setFrame(nullptr); v = nullptr; [f.top close]; f.top = nil; pump(.1);
+    }
+    run = false; audio.join(); g.active(false);
+    printf("edits from the window: begin %d, set %d, end %d, restarts %d\n", begins.load(), edits.load(), ends.load(), restarts.load()); expect(begins == ends, "every begin has an end"); printf("%s\n", g.state().substr(0, 90).c_str()); return failures;
+}
 #else
 struct Frame : IPlugFrame, Linux::IRunLoop {
     ::Window top = 0; int asked = 0; std::map<Linux::IEventHandler*, int> files; std::map<Linux::ITimerHandler*, int> timers;
@@ -195,6 +248,12 @@ int main(int argc, char** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0); if (argc < 3) return 2;
     HostApplication app; PluginContextFactory::instance().setPluginContext(&app); int result = 1;
     { Rig g; if (!g.load(argv[1])) { printf("FAIL could not start the plug-in\n"); return 1; }
-      std::string mode = argv[2]; if (mode == "play") result = play(g, argv[3], atoi(argv[4]), atoi(argv[5])); else if (mode == "check") result = check(g); else result = window(g, argc > 3 ? atof(argv[3]) : 5); }
+      std::string mode = argv[2]; if (mode == "play") result = play(g, argv[3], atoi(argv[4]), atoi(argv[5])); else if (mode == "check") result = check(g);
+#ifdef __APPLE__
+      else result = window(g, argc > 3 ? atof(argv[3]) : 5, argc > 4 ? argv[4] : ".");
+#else
+      else result = window(g, argc > 3 ? atof(argv[3]) : 5);
+#endif
+    }
     printf("closed cleanly\n"); return result;
 }

@@ -1,4 +1,4 @@
-// Cilpa (alpha): what the VST3 plug-in and its window need from each other, on Windows and on Linux.
+// Cilpa (alpha): what the VST3 plug-in and its window need from each other, on Windows, Mac and Linux.
 #pragma once
 #include "CilpaEngine.h"
 #include <clocale>
@@ -7,6 +7,9 @@
 #include <windows.h>
 #else
 #include <locale.h>
+#ifdef __APPLE__
+#include <xlocale.h>
+#endif
 #endif
 
 namespace cilpa {
@@ -28,7 +31,7 @@ struct UiHost {
 static const int kUiWidth = 1040, kUiHeight = 700;
 
 // The page inside the host's window. When the system has nothing to show a page with, it says so instead.
-//   parent: the host's window, an HWND or an X11 window number
+//   parent: the host's window, an HWND, an NSView or an X11 window number
 //   loop:   Linux only, the host's Steinberg::Linux::IRunLoop
 class WebWindow {
 public:

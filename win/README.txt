@@ -1,4 +1,4 @@
-Cilpa (alpha) 0.4.0 for Windows
+Cilpa (alpha) 0.5.0 for Windows
 A granular loop synthesizer. 51 presets.
 
 You need: 64-bit Windows 10 or 11, and a music app that loads VST3 instruments, such as
@@ -6,7 +6,7 @@ Cubase, Ableton Live 10.1 or later, or Reason 12.5 or later.
 
 To install
 1. Close your music app.
-2. Open Cilpa-alpha-0.4.0-win.exe.
+2. Open Cilpa-alpha-0.5.0-win.exe.
 3. Windows may say "Windows protected your PC", because this small project has no paid certificate.
    If you got the file from someone you trust, choose More info, then Run anyway.
 4. Open your music app and find Cilpa among the VST3 instruments. If it is missing, rescan plug-ins:

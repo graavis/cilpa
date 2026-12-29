@@ -1,4 +1,4 @@
-// Cilpa (alpha) for Windows: a VST3 instrument around the same engine, presets and page as the Mac version.
+// Cilpa (alpha) for Windows and Linux: a VST3 instrument around the same engine, presets and page as the Mac version.
 #include "public.sdk/source/vst/vstsinglecomponenteffect.h" // must come before other SDK headers
 #include "public.sdk/source/common/pluginview.h"
 #include "public.sdk/source/main/pluginfactory.h"
@@ -9,8 +9,8 @@
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "pluginterfaces/vst/ivstprocesscontext.h"
-#include "CilpaWin.h"
-#include "../src/Version.h"
+#include "WebWindow.h"
+#include "Version.h"
 #include <algorithm>
 #include <charconv>
 #include <mutex>
@@ -22,6 +22,12 @@ using namespace Steinberg::Vst;
 using cilpa::kNumParams; using cilpa::kNumPresets; using cilpa::kParams; using cilpa::kPresets;
 
 namespace {
+
+#ifdef _WIN32
+const FIDString kWindowType = kPlatformTypeHWND;
+#else
+const FIDString kWindowType = kPlatformTypeX11EmbedWindowID;
+#endif
 
 // Never change these: songs refer to them. Sound parameters use their place in the ParamID list.
 const FUID kCilpaUID(0x43696C70, 0x61447669, 0x73416C70, 0x68615633);
@@ -43,7 +49,15 @@ double fromNorm(int id, double n) {
     double v = d.log ? d.min * std::pow(double(d.max) / d.min, n) : d.min + n * (double(d.max) - d.min);
     return cilpa::clampParam(id, float(v));
 }
-void toHost(const char* utf8, String128 out) { UString(out, 128).assign(u""); MultiByteToWideChar(CP_UTF8, 0, utf8, -1, reinterpret_cast<wchar_t*>(out), 128); out[127] = 0; }
+void toHost(const char* utf8, String128 out) { // UTF-8 to UTF-16; all our names are in the first plane
+    int n = 0; auto next = [&] { return (*utf8 & 0xC0) == 0x80 ? uint32(*utf8++ & 0x3F) : 0u; };
+    while (*utf8 && n < 127) {
+        const uint32 c = uint8(*utf8++);
+        if (c < 0x80) out[n++] = TChar(c); else if (c < 0xE0) out[n++] = TChar((c & 0x1F) << 6 | next()); else { const uint32 b = next(); out[n++] = TChar((c & 0x0F) << 12 | b << 6 | next()); }
+    }
+    out[n] = 0;
+}
+bool sameText(const char* a, const char* b) { auto low = [](char c) { return c >= 'A' && c <= 'Z' ? char(c + 32) : c; }; while (*a && low(*a) == low(*b)) { ++a; ++b; } return !*a && !*b; }
 
 int programOf(int preset) { for (int i = 0; i < kNumPresets; ++i) if (cilpa::presetInMenu(i) == preset) return i; return 0; }
 double programNorm(int preset) { return double(programOf(preset)) / (kNumPresets - 1); }
@@ -62,9 +76,9 @@ public:
         char b[64]; { cilpa::PlainNumbers plain; cilpa::formatParam(id_, float(fromNorm(id_, n)), b, sizeof b); } toHost(b, out);
     }
     bool fromString(const TChar* text, ParamValue& n) const override {
-        char b[256]; if (!WideCharToMultiByte(CP_UTF8, 0, reinterpret_cast<const wchar_t*>(text), -1, b, sizeof b, nullptr, nullptr)) return false;
+        char b[256]; size_t n8 = 0; for (; text[n8]; ++n8) { if (n8 + 1 == sizeof b) return false; b[n8] = text[n8] < 0x80 ? char(text[n8]) : '?'; } b[n8] = 0; // values are plain ASCII
         auto& d = kParams[id_];
-        if (d.choices) { for (int i = 0; d.choices[i]; ++i) if (!_stricmp(b, d.choices[i])) { n = toNorm(id_, i); return true; } }
+        if (d.choices) { for (int i = 0; d.choices[i]; ++i) if (sameText(b, d.choices[i])) { n = toNorm(id_, i); return true; } }
         for (char* c = b; *c; ++c) if (*c == ',') *c = '.';
         const char* s = b; while (*s == ' ' || *s == '+') ++s;
         double v; auto r = std::from_chars(s, s + strlen(s), v); if (r.ec != std::errc()) return false;
@@ -82,7 +96,7 @@ class CilpaVst3;
 class CilpaView final : public CPluginView, public IPlugViewContentScaleSupport {
 public:
     explicit CilpaView(CilpaVst3* owner); ~CilpaView() override;
-    tresult PLUGIN_API isPlatformTypeSupported(FIDString type) override { return FIDStringsEqual(type, kPlatformTypeHWND) ? kResultTrue : kResultFalse; }
+    tresult PLUGIN_API isPlatformTypeSupported(FIDString type) override { return FIDStringsEqual(type, kWindowType) ? kResultTrue : kResultFalse; }
     tresult PLUGIN_API attached(void* parent, FIDString type) override;
     tresult PLUGIN_API removed() override { window_.reset(); return CPluginView::removed(); }
     tresult PLUGIN_API onSize(ViewRect* r) override {
@@ -220,6 +234,7 @@ public:
     IPlugView* PLUGIN_API createView(FIDString name) override { return FIDStringsEqual(name, ViewType::kEditor) ? new CilpaView(this) : nullptr; }
 
     // -------------------------------------------------------- the window
+    FUnknown* host() { return getHostContext(); }
     void uiState(cilpa::UiState& q) override { engine_.snapshot(q.s); q.preset = preset_; q.name = name(); }
     void uiBegin(int i) override { beginEdit(ParamID(i)); }
     void uiEnd(int i) override { endEdit(ParamID(i)); }
@@ -305,11 +320,17 @@ CilpaView::~CilpaView() { window_.reset(); owner_->release(); }
 tresult PLUGIN_API CilpaView::attached(void* parent, FIDString type) {
     if (isPlatformTypeSupported(type) != kResultTrue || !parent) return kResultFalse;
     CPluginView::attached(parent, type);
+    void* loop = nullptr;
+#ifdef _WIN32
     if (!told_) { // the host did not mention screen scaling, so ask the window it gave us
         auto dpi = reinterpret_cast<UINT(WINAPI*)(HWND)>(reinterpret_cast<void*>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "GetDpiForWindow")));
         if (UINT d = dpi ? dpi(HWND(parent)) : 96) if (std::fabs(d / 96. - scale_) > .001) rescale(d / 96.);
     }
-    window_.reset(cilpa::WebWindow::create(HWND(parent), rect.getWidth(), rect.getHeight(), *owner_));
+#else
+    FUnknownPtr<Linux::IRunLoop> fromFrame(plugFrame), fromHost(owner_->host()); // the host's event loop: the frame has it, or else the host itself
+    loop = fromFrame ? fromFrame.get() : fromHost.get();
+#endif
+    window_.reset(cilpa::WebWindow::create(parent, rect.getWidth(), rect.getHeight(), *owner_, loop));
     if (window_) return kResultTrue;
     CPluginView::removed(); return kResultFalse;
 }

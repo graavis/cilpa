@@ -7,8 +7,8 @@
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Cilpa</string>
   <key>CFBundlePackageType</key><string>BNDL</string>
-  <key>CFBundleShortVersionString</key><string>0.3.0</string>
-  <key>CFBundleVersion</key><string>0.3.0</string>
+  <key>CFBundleShortVersionString</key><string>0.4.0</string>
+  <key>CFBundleVersion</key><string>0.4.0</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>AudioComponents</key><array><dict>
@@ -17,7 +17,7 @@
     <key>manufacturer</key><string>Dvis</string>
     <key>name</key><string>Cilpa: Cilpa (alpha)</string>
     <key>description</key><string>Granular loop synthesizer</string>
-    <key>version</key><integer>768</integer>
+    <key>version</key><integer>1024</integer>
     <key>factoryFunction</key><string>CilpaFactory</string>
     <key>sandboxSafe</key><true/>
     <key>tags</key><array><string>Synthesizer</string></array>

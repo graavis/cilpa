@@ -1,4 +1,4 @@
-// Test host: loads the plug-in the way a music app does.
+// Test host, for Windows and Linux: loads the plug-in the way a music app does.
 //   hosttest <Cilpa.vst3> play <dir> <first> <every>   plays presets, writes a wav of each
 //   hosttest <Cilpa.vst3> check                        parameters, program list, automation, saved state
 //   hosttest <Cilpa.vst3> window <seconds>             opens the plug-in window, plays a chord and reports what the window sends
@@ -19,9 +19,17 @@
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 #include "pluginterfaces/vst/vstspeaker.h"
 #include <atomic>
+#include <chrono>
 #include <map>
 #include <thread>
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <X11/Xlib.h>
+#include <poll.h>
+#include <unistd.h>
+#undef None
+#endif
 using namespace Steinberg; using namespace Steinberg::Vst;
 
 static int failures = 0;
@@ -118,6 +126,7 @@ static int check(Rig& g) {
     printf(failures ? "%d FAILED\n" : "all checks passed\n", failures); return failures;
 }
 
+#ifdef _WIN32
 struct Frame : IPlugFrame {
     HWND top = nullptr; int asked = 0;
     tresult PLUGIN_API resizeView(IPlugView* v, ViewRect* r) override { ++asked; RECT q{0, 0, r->getWidth(), r->getHeight()}; AdjustWindowRect(&q, WS_OVERLAPPEDWINDOW, FALSE); SetWindowPos(top, nullptr, 0, 0, q.right - q.left, q.bottom - q.top, SWP_NOMOVE | SWP_NOZORDER); return v->onSize(r); }
@@ -141,6 +150,46 @@ static int window(Rig& g, double seconds) {
     run = false; audio.join(); g.active(false);
     printf("edits from the window: begin %d, set %d, end %d, restarts %d\n", begins.load(), edits.load(), ends.load(), restarts.load()); expect(begins == ends, "every begin has an end"); printf("%s", g.state().substr(0, 90).c_str()); return failures;
 }
+#else
+struct Frame : IPlugFrame, Linux::IRunLoop {
+    ::Window top = 0; int asked = 0; std::map<Linux::IEventHandler*, int> files; std::map<Linux::ITimerHandler*, int> timers;
+    tresult PLUGIN_API resizeView(IPlugView* v, ViewRect* r) override { ++asked; XResizeWindow(display(), top, unsigned(r->getWidth()), unsigned(r->getHeight())); XFlush(display()); return v->onSize(r); }
+    tresult PLUGIN_API registerEventHandler(Linux::IEventHandler* h, Linux::FileDescriptor fd) override { files[h] = fd; return kResultTrue; }
+    tresult PLUGIN_API unregisterEventHandler(Linux::IEventHandler* h) override { return files.erase(h) ? kResultTrue : kResultFalse; }
+    tresult PLUGIN_API registerTimer(Linux::ITimerHandler* h, Linux::TimerInterval ms) override { timers[h] = int(ms); return kResultTrue; }
+    tresult PLUGIN_API unregisterTimer(Linux::ITimerHandler* h) override { return timers.erase(h) ? kResultTrue : kResultFalse; }
+    tresult PLUGIN_API queryInterface(const TUID iid, void** o) override { if (FUnknownPrivate::iidEqual(iid, Linux::IRunLoop::iid)) { *o = static_cast<Linux::IRunLoop*>(this); return kResultOk; } *o = nullptr; return kNoInterface; }
+    uint32 PLUGIN_API addRef() override { return 1; } uint32 PLUGIN_API release() override { return 1; }
+    static Display* display() { static Display* d = XOpenDisplay(nullptr); return d; }
+    void pump(double seconds) {
+        auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds); auto tick = std::chrono::steady_clock::now();
+        while (std::chrono::steady_clock::now() < end) {
+            for (auto f : std::map<Linux::IEventHandler*, int>(files)) { pollfd p{f.second, POLLIN, 0}; if (poll(&p, 1, 0) > 0) f.first->onFDIsSet(f.second); }
+            if (std::chrono::steady_clock::now() - tick > std::chrono::milliseconds(16)) { tick = std::chrono::steady_clock::now(); for (auto t : std::map<Linux::ITimerHandler*, int>(timers)) t.first->onTimer(); }
+            while (XPending(display())) { XEvent e; XNextEvent(display(), &e); }
+            usleep(1000);
+        }
+    }
+};
+
+static int window(Rig& g, double seconds) {
+    XInitThreads(); Display* d = Frame::display(); if (!d) { printf("FAIL no X display\n"); return 1; }
+    g.active(true); std::atomic<bool> run{true};
+    std::thread audio([&] { int n = 0; while (run) { if (n % 200 == 20) for (int k : {48, 55, 64, 71}) g.note(k, .7f); if (n % 200 == 150) for (int k : {48, 55, 64, 71}) g.note(k, 0); g.block(960); ++n; usleep(20000); } });
+    for (int round = 0; round < 3; ++round) { // open, close and open again; the second time closed before the page can finish loading
+        Frame f; IPtr<IPlugView> v = owned(g.ctl->createView(ViewType::kEditor)); ViewRect r; v->getSize(&r);
+        f.top = XCreateSimpleWindow(d, DefaultRootWindow(d), 0, 0, unsigned(r.getWidth()), unsigned(r.getHeight()), 0, 0, 0); XStoreName(d, f.top, "Cilpa test host"); XMapWindow(d, f.top); XSync(d, 0); v->setFrame(&f);
+        expect(v->isPlatformTypeSupported(kPlatformTypeX11EmbedWindowID) == kResultTrue && v->attached(reinterpret_cast<void*>(f.top), kPlatformTypeX11EmbedWindowID) == kResultTrue, "window attached");
+        expect(f.files.size() == 1 && f.timers.size() == 1, "one line and one timer in the host's loop");
+        if (round == 1) f.pump(.05); else f.pump(round ? 3 : seconds);
+        if (round == 0) { ViewRect w(0, 0, 1300, 700); v->checkSizeConstraint(&w); expect(w.getWidth() == 1300 && w.getHeight() == 875, "resizing keeps the proportions"); f.resizeView(v, &w); f.pump(2); }
+        auto t0 = std::chrono::steady_clock::now(); v->removed(); double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); printf("     closed in %.0f ms\n", took * 1000); expect(took < .3, "closes quickly");
+        expect(f.files.empty() && f.timers.empty(), "nothing left in the host's loop"); v->setFrame(nullptr); v = nullptr; XDestroyWindow(d, f.top); XSync(d, 0); f.pump(.1);
+    }
+    run = false; audio.join(); g.active(false);
+    printf("edits from the window: begin %d, set %d, end %d, restarts %d\n", begins.load(), edits.load(), ends.load(), restarts.load()); expect(begins == ends, "every begin has an end"); printf("%s", g.state().substr(0, 90).c_str()); return failures;
+}
+#endif
 
 int main(int argc, char** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0); if (argc < 3) return 2;

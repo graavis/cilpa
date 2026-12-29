@@ -1,19 +1,12 @@
 // Cilpa (alpha) for Windows: the plug-in window, a WebView2 control showing the same page as on the Mac.
-#include "CilpaWin.h"
-#include "../src/CilpaJson.h"
-#include <charconv>
-#include <clocale>
+#include "../src/UiLink.h"
 #include <functional>
 #include <memory>
-#include <locale.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <WebView2.h>
 
 namespace cilpa {
-
-PlainNumbers::PlainNumbers() : mode_(_configthreadlocale(_ENABLE_PER_THREAD_LOCALE)), old_(setlocale(LC_NUMERIC, nullptr)) { setlocale(LC_NUMERIC, "C"); }
-PlainNumbers::~PlainNumbers() { setlocale(LC_NUMERIC, old_.c_str()); if (mode_ != -1) _configthreadlocale(mode_); }
 
 namespace {
 
@@ -96,12 +89,6 @@ std::wstring dataFolder() {
     CoTaskMemFree(base);
     std::wstring exe = moduleFile(nullptr); exe = exe.substr(exe.find_last_of(L"\\/") + 1);
     dir += L"\\Cilpa\\WebView2\\" + exe; SHCreateDirectoryExW(nullptr, dir.c_str(), nullptr); return dir;
-}
-
-std::string quoted(const std::string& s) {
-    std::string o = "\"";
-    for (char c : s) { if (c == '"' || c == '\\') { o += '\\'; o += c; } else if (static_cast<unsigned char>(c) >= 32) o += c; }
-    return o + "\"";
 }
 
 class Window final : public WebWindow {
@@ -201,45 +188,17 @@ private:
         LARGE_INTEGER now, hz; QueryPerformanceCounter(&now); QueryPerformanceFrequency(&hz);
         if (double(now.QuadPart - last_) / double(hz.QuadPart) < .013) return;
         last_ = now.QuadPart;
-        UiState q; host_.uiState(q);
-        std::string j = "cilpa.update({\"p\":["; char b[32];
-        auto num = [&](double v, bool comma) {
-            if (!(v == v) || std::fabs(v) > 1e9) v = 0;
-            if (comma) j += ','; j.append(b, std::to_chars(b, b + sizeof b, v, std::chars_format::general, 6).ptr);
-        };
-        for (int i = 0; i < kNumParams; ++i) num(q.s.params[i], i);
-        j += "],\"seg\":["; for (int i = 0; i < 4; ++i) num(q.s.seg[i], i);
-        j += "],\"heads\":["; for (int i = 0; i < kVoices; ++i) num(q.s.heads[i], i);
-        j += "],\"amps\":["; for (int i = 0; i < kVoices; ++i) num(q.s.amps[i], i);
-        j += "],\"notes\":["; for (int i = 0; i < kVoices; ++i) num(q.s.notes[i], i);
-        j += "],\"loop\":["; for (int i = 0; i < 3; ++i) num(q.s.loop[i], i);
-        j += "],\"level\":"; num(q.s.level, false); j += ",\"bend\":"; num(q.s.bend, false); j += ",\"seconds\":"; num(q.s.seconds, false); j += ",\"preset\":"; num(q.preset, false);
-        j += ",\"name\":" + quoted(q.name) + ",\"ev\":[";
-        for (int i = 0; i < q.s.numEvents; ++i) { auto& e = q.s.events[i]; j += i ? ",[" : "["; num(e.pos, false); num(e.size, true); num(e.ratio, true); num(e.pan, true); num(e.level, true); j += "]"; }
-        j += "]});0";
+        const std::string j = updateScript(host_);
         busy_ = true; auto self = self_;
         auto* done = new ScriptDone(kScriptDone, [self](HRESULT, LPCWSTR) { if (Window* w = *self) w->busy_ = false; });
         if (FAILED(web_->ExecuteScript(wide(j).c_str(), done))) busy_ = false;
         done->Release();
     }
-    // Messages are four lines: kind, index, value, name (see build.sh).
     void received(const std::string& s) {
-        std::string f[4]; size_t at = 0;
-        for (int i = 0; i < 4; ++i) { size_t e = i < 3 ? s.find('\n', at) : s.size(); if (e == std::string::npos) return; f[i] = s.substr(at, e - at); at = e + 1; }
-        const std::string& t = f[0]; int i = -1; float v = 0;
-        std::from_chars(f[1].data(), f[1].data() + f[1].size(), i); auto r = std::from_chars(f[2].data(), f[2].data() + f[2].size(), v);
-        if (t == "ready") {
-            std::string d; { PlainNumbers plain; d = describeJson(); }
-            web_->ExecuteScript(wide("cilpa.init(" + d + ");0").c_str(), nullptr); ready_ = true; return;
-        }
-        if (t == "focus") { SetFocus(parent_); return; } // hand the keyboard back, so the space bar still plays the song
-        if (t == "name") { if (!f[3].empty() && f[3].size() <= 120) host_.uiName(f[3]); return; }
-        if (t == "update") { ShellExecuteW(nullptr, L"open", wide(CILPA_DOWNLOAD_URL).c_str(), nullptr, nullptr, SW_SHOWNORMAL); return; }
-        if (i < 0) return;
-        if (t == "note") { if (i < 128 && v >= 0 && v < 128) host_.uiNote(i, int(v)); return; }
-        if (t == "preset") { if (i < kNumPresets) host_.uiPreset(i); return; }
-        if (i >= kNumParams) return;
-        if (t == "begin") host_.uiBegin(i); else if (t == "end") host_.uiEnd(i); else if (t == "set" && r.ec == std::errc() && std::isfinite(v)) host_.uiSet(i, v);
+        const std::string t = receive(s, host_);
+        if (t == "ready") { web_->ExecuteScript(wide(initScript()).c_str(), nullptr); ready_ = true; }
+        else if (t == "focus") SetFocus(parent_); // hand the keyboard back, so the space bar still plays the song
+        else if (t == "update") ShellExecuteW(nullptr, L"open", wide(CILPA_DOWNLOAD_URL).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
     }
 
     // -------------------------------------------------------- the window itself
@@ -276,8 +235,8 @@ private:
 
 } // namespace
 
-WebWindow* WebWindow::create(HWND parent, int width, int height, UiHost& host) {
-    auto w = std::make_unique<Window>(parent, host); return w->open(width, height) ? w.release() : nullptr;
+WebWindow* WebWindow::create(void* parent, int width, int height, UiHost& host, void*) {
+    auto w = std::make_unique<Window>(HWND(parent), host); return w->open(width, height) ? w.release() : nullptr;
 }
 
 } // namespace cilpa

@@ -35,7 +35,7 @@ COMMON=("$SDK"/base/source/{baseiids,fbuffer,fdebug,fobject,fstreamer,fstring,ti
   "$SDK"/pluginterfaces/base/{conststringtable,coreiids,funknown,ustring}.cpp "$P"/common/{commoniids,pluginview}.cpp "$P"/vst/vstinitiids.cpp)
 for f in "${COMMON[@]}"; do cc "$f" -w; done; COMMON_O=("${OBJS[@]}")
 for f in "$P"/main/{dllmain,pluginfactory,moduleinit}.cpp "$P"/vst/{vstcomponentbase,vstsinglecomponenteffect,vstbus,vstparameters}.cpp; do cc "$f" -w; done
-for f in CilpaVst3.cpp WebWindow.cpp; do cc "$f" "-Wall -Wextra -Wno-unused-parameter -Wno-misleading-indentation -Wno-cast-function-type -Wno-unknown-pragmas"; done
+for f in ../src/CilpaVst3.cpp WebWindow.cpp; do cc "$f" "-Wall -Wextra -Wno-unused-parameter -Wno-misleading-indentation -Wno-cast-function-type -Wno-unknown-pragmas"; done
 compile
 x86_64-w64-mingw32-windres -I"$O" cilpa.rc "$O/cilpa.res.o"
 B="$OUT/Cilpa.vst3"; rm -rf "$B"; mkdir -p "$B/Contents/x86_64-win" "$B/Contents/Resources"
@@ -50,7 +50,7 @@ if [ "${1:-}" = tests ]; then
   H=("$P"/common/{memorystream,readfile,commonstringconvert,threadchecker_win32}.cpp "$P"/vst/hosting/{module_win32,module,hostclasses,parameterchanges,eventlist,pluginterfacesupport,processdata,connectionproxy,plugprovider}.cpp "$P"/vst/vstpresetfile.cpp "$P"/vst/utility/{stringconvert,testing,vst2persistence}.cpp)
   OBJS=(); for f in "${H[@]}"; do cc "$f" -w; done; HOST_O=("${COMMON_O[@]}" "${OBJS[@]}")
   OBJS=(); for f in "$P"/main/moduleinit.cpp "$P"/vst/moduleinfo/moduleinfoparser.cpp "$P"/vst/hosting/test/*.cpp "$P"/vst/testsuite/*.cpp "$P"/vst/testsuite/*/*.cpp "$SDK"/public.sdk/samples/vst-hosting/validator/source/*.cpp; do cc "$f" -w; done; VAL_O=("${OBJS[@]}")
-  OBJS=(); cc hosttest.cpp "-Wall -Wno-misleading-indentation -Wno-cast-function-type"; TEST_O=("${OBJS[@]}")
+  OBJS=(); cc ../tools/hosttest.cpp "-Wall -Wno-misleading-indentation -Wno-cast-function-type"; TEST_O=("${OBJS[@]}")
   compile
   $CXX $LINK -municode -o "$OUT/validator.exe" "${HOST_O[@]}" "${VAL_O[@]}" -lole32 -luuid -lshell32 -luser32
   $CXX $LINK -o "$OUT/hosttest.exe" "${HOST_O[@]}" "${TEST_O[@]}" -lole32 -luuid -lshell32 -luser32 -lgdi32

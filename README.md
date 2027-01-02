@@ -23,7 +23,7 @@ A granular loop synthesizer with Casio VL-1 inspired tones, fluttery texture and
 
 The Mac and Windows installers are not signed, so your computer will warn you the first time.
 
-- **Mac:** quit your music app and open the `.pkg`. If macOS blocks it, go to System Settings > Privacy & Security and choose Open Anyway. In Logic, Cilpa is then under AU Instruments > internetdraugi > Cilpa. Other apps list Cilpa among their VST3 instruments, by maker under internetdraugi. If you want only one of the two, choose Customize in the installer.
+- **Mac:** quit your music app and open the `.pkg`. If macOS blocks it, go to System Settings > Privacy & Security and choose Open Anyway. In Logic, Cilpa is then under AU Instruments > internetadraugi > Cilpa. Other apps list Cilpa among their VST3 instruments, by maker under internetadraugi. If you want only one of the two, choose Customize in the installer.
 - **Windows:** close your music app, unzip, and open the `.exe`. If Windows says it protected your PC, choose More info, then Run anyway.
 - **Linux:** close your music app, unpack the download, and run `./install.sh` in a terminal in its folder. It installs for you alone, in `~/.vst3`, and tells you if WebKitGTK is missing.
 

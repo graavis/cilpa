@@ -14,7 +14,7 @@ VIAddVersionKey "ProductName" "Cilpa"
 VIAddVersionKey "FileDescription" "Cilpa installer"
 VIAddVersionKey "FileVersion" "${VER}"
 VIAddVersionKey "ProductVersion" "${VER}"
-VIAddVersionKey "CompanyName" "internetdraugi"
+VIAddVersionKey "CompanyName" "internetadraugi"
 VIAddVersionKey "LegalCopyright" ""
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Cilpa"
 !define WV "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -96,7 +96,7 @@ Section
     Abort "Some files could not be written."
   ${EndIf}
   WriteRegStr HKLM "${KEY}" "DisplayName" "Cilpa"
-  WriteRegStr HKLM "${KEY}" "Publisher" "internetdraugi"
+  WriteRegStr HKLM "${KEY}" "Publisher" "internetadraugi"
   WriteRegStr HKLM "${KEY}" "DisplayVersion" "${VER}"
   WriteRegStr HKLM "${KEY}" "DisplayIcon" "$PROGRAMFILES64\Cilpa\cilpa.ico"
   WriteRegStr HKLM "${KEY}" "UninstallString" '"$PROGRAMFILES64\Cilpa\Uninstall Cilpa.exe"'

@@ -64,7 +64,7 @@ if [ "${1:-}" = test ]; then
   T="$HOME/Library/Audio/Plug-Ins/Components/Cilpa build test.component"
   [ -e "$T" ] && { echo "a test copy already exists at $T, stopping"; exit 1; }
   mkdir -p "$(dirname "$T")"; trap 'rm -rf "$T"' EXIT; cp -R "$C" "$T"
-  for set in ":CFBundleIdentifier audio.cilpa.buildtest" ":AudioComponents:0:subtype ClpT" ":AudioComponents:0:name internetdraugi: Cilpa (build test)"; do /usr/libexec/PlistBuddy -c "Set $set" "$T/Contents/Info.plist"; done
+  for set in ":CFBundleIdentifier audio.cilpa.buildtest" ":AudioComponents:0:subtype ClpT" ":AudioComponents:0:name internetadraugi: Cilpa (build test)"; do /usr/libexec/PlistBuddy -c "Set $set" "$T/Contents/Info.plist"; done
   codesign --force --timestamp=none -s - "$T"
   sleep 12 # macOS needs a moment to notice the new component
   clang++ -std=c++17 -fobjc-arc -O1 tools/hosttest.mm -o "$B/hosttest" $FW

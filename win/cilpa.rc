@@ -7,7 +7,7 @@ PRODUCTVERSION 0,6,0,0
 FILETYPE VFT_DLL
 BEGIN
   BLOCK "StringFileInfo" BEGIN BLOCK "040904b0" BEGIN
-    VALUE "CompanyName", "internetdraugi"
+    VALUE "CompanyName", "internetadraugi"
     VALUE "ProductName", "Cilpa"
     VALUE "FileDescription", "Cilpa, granular loop synthesizer"
     VALUE "FileVersion", CILPA_VERSION

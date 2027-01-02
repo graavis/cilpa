@@ -15,7 +15,7 @@
     <key>type</key><string>aumu</string>
     <key>subtype</key><string>Clpa</string>
     <key>manufacturer</key><string>Dvis</string>
-    <key>name</key><string>internetdraugi: Cilpa</string>
+    <key>name</key><string>internetadraugi: Cilpa</string>
     <key>description</key><string>Granular loop synthesizer</string>
     <key>version</key><integer>1536</integer>
     <key>factoryFunction</key><string>CilpaFactory</string>

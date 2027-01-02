@@ -1,0 +1,22 @@
+# When a release is published, main gets the same files: the README's download links, the installers and latest.json.
+# latest.json on main is what makes older copies of Cilpa show "Update available", so nobody sees the notice any earlier.
+name: Release published
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  main:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - env: { TAG: "${{ github.event.release.tag_name }}" }
+        run: |
+          git checkout "refs/tags/$TAG" -- . ':!.github' # the workflow's own token may not change workflows
+          if git diff --cached --quiet; then echo "main already has $TAG"; exit 0; fi
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Release $TAG"
+          git push origin main

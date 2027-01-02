@@ -1,4 +1,4 @@
-// Cilpa (alpha) for Mac: the VST3 plug-in's window, the page in a WKWebView inside the music app's view.
+// Cilpa for Mac: the VST3 plug-in's window, the page in a WKWebView inside the music app's view.
 // The Audio Unit has its own window code, in src/CilpaAU.mm. Class names differ, because one app can load both.
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>

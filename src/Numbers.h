@@ -1,4 +1,4 @@
-// Cilpa (alpha): numbers to text and back, always with a decimal point, whatever language the music app uses.
+// Cilpa: numbers to text and back, always with a decimal point, whatever language the music app uses.
 // Older macOS versions lack std::to_chars and std::from_chars for fractions, so there the C library does it.
 #pragma once
 #include <charconv>

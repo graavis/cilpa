@@ -1,4 +1,4 @@
-// Cilpa (alpha): a VST3 instrument for Windows, Mac and Linux, around the same engine, presets and page as the Audio Unit.
+// Cilpa: a VST3 instrument for Windows, Mac and Linux, around the same engine, presets and page as the Audio Unit.
 #include "public.sdk/source/vst/vstsinglecomponenteffect.h" // must come before other SDK headers
 #include "public.sdk/source/common/pluginview.h"
 #include "public.sdk/source/main/pluginfactory.h"
@@ -360,6 +360,11 @@ tresult PLUGIN_API CilpaView::attached(void* parent, FIDString type) {
 } // namespace
 
 
-BEGIN_FACTORY_DEF("Cilpa", "", "")
-    DEF_CLASS2(INLINE_UID_FROM_FUID(kCilpaUID), PClassInfo::kManyInstances, kVstAudioEffectClass, "Cilpa (alpha)", 0, "Instrument|Synth", CILPA_VERSION, kVstVersionString, CilpaVst3::create)
+// The maker name, plain ASCII, as the factory's and as the class's own. Hosts read either.
+BEGIN_FACTORY_DEF(CILPA_MAKER, "https://github.com/graavis/cilpa", "")
+    {
+        TUID id = INLINE_UID_FROM_FUID(kCilpaUID);
+        static PClassInfo2 info(id, PClassInfo::kManyInstances, kVstAudioEffectClass, "Cilpa", 0, "Instrument|Synth", CILPA_MAKER, CILPA_VERSION, kVstVersionString);
+        gPluginFactory->registerClass(&info, CilpaVst3::create);
+    }
 END_FACTORY

@@ -1,4 +1,4 @@
-// Cilpa (alpha): the words the VST3 plug-in and the page exchange. Shared by the Windows, Mac and Linux windows.
+// Cilpa: the words the VST3 plug-in and the page exchange. Shared by the Windows, Mac and Linux windows.
 #pragma once
 #include "CilpaJson.h"
 #include "Numbers.h"

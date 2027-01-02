@@ -1,4 +1,4 @@
-# Cilpa (alpha)
+# Cilpa
 
 A granular loop synthesizer with Casio VL-1 inspired tones, fluttery texture and bendy tape pitch. *Cilpa* is Latvian for "loop".
 
@@ -15,7 +15,7 @@ A granular loop synthesizer with Casio VL-1 inspired tones, fluttery texture and
 
 | | Mac | Windows | Linux |
 |---|---|---|---|
-| Download | [Cilpa-alpha-0.5.0.pkg](../../raw/main/downloads/Cilpa-alpha-0.5.0.pkg) | [Cilpa-alpha-0.5.0-win.zip](../../raw/main/downloads/Cilpa-alpha-0.5.0-win.zip) | [Cilpa-alpha-0.5.0-linux.tar.gz](../../raw/main/downloads/Cilpa-alpha-0.5.0-linux.tar.gz) |
+| Download | [Cilpa-0.6.0.pkg](../../raw/main/downloads/Cilpa-0.6.0.pkg) | [Cilpa-0.6.0-win.zip](../../raw/main/downloads/Cilpa-0.6.0-win.zip) | [Cilpa-0.6.0-linux.tar.gz](../../raw/main/downloads/Cilpa-0.6.0-linux.tar.gz) |
 | Format | Audio Unit, for Logic Pro, and VST®3, for Cubase, Ableton Live 10.1+, Bitwig Studio, REAPER | VST®3, for Cubase, Ableton Live 10.1+, Reason 12.5+ | VST®3, for Ardour, Bitwig Studio, REAPER |
 | Needs | macOS 11 or later, Apple silicon or Intel | 64-bit Windows 10 or 11 | 64-bit Intel or AMD, a Linux from 2018 or later, WebKitGTK for the window |
 
@@ -23,13 +23,15 @@ A granular loop synthesizer with Casio VL-1 inspired tones, fluttery texture and
 
 The Mac and Windows installers are not signed, so your computer will warn you the first time.
 
-- **Mac:** quit your music app and open the `.pkg`. If macOS blocks it, go to System Settings > Privacy & Security and choose Open Anyway. In Logic, Cilpa is then under AU Instruments > Cilpa. Other apps list Cilpa (alpha) among their VST3 instruments. If you want only one of the two, choose Customize in the installer.
+- **Mac:** quit your music app and open the `.pkg`. If macOS blocks it, go to System Settings > Privacy & Security and choose Open Anyway. In Logic, Cilpa is then under AU Instruments > internetadraugi > Cilpa. Other apps list Cilpa among their VST3 instruments, by maker under internetadraugi. If you want only one of the two, choose Customize in the installer.
 - **Windows:** close your music app, unzip, and open the `.exe`. If Windows says it protected your PC, choose More info, then Run anyway.
 - **Linux:** close your music app, unpack the download, and run `./install.sh` in a terminal in its folder. It installs for you alone, in `~/.vst3`, and tells you if WebKitGTK is missing.
 
+Installing a new version replaces the old one. The installers also remove older copies of Cilpa from other plug-in folders, such as the one in your home folder. They find them by the plug-in's own ID and leave songs, settings and other plug-ins alone. Before 0.6.0, music apps listed it as Cilpa (alpha).
+
 When its window opens, Cilpa reads the newest version number from this repository and shows a download link if yours is older. It sends nothing about you or your music, and works the same offline.
 
-This is an alpha. The Mac VST3 is new in 0.5.0. It passes Steinberg's VST3 validator, but had not been tried in a music app when 0.5.0 was made. The Windows version passes the validator under Wine, but had not been tried on a real Windows PC or in a music app when 0.5.0 was made. The Linux version passes the validator too, and has been tried in Ardour 8 and Carla.
+Cilpa is still young. The Mac VST3 passes Steinberg's VST3 validator, but had not been tried in a music app when 0.6.0 was made. The Windows version passes the validator under Wine, but had not been tried on a real Windows PC or in a music app when 0.6.0 was made. The Linux version passes the validator too, and has been tried in Ardour 8 and Carla.
 
 ## Build
 
@@ -44,7 +46,7 @@ SDK=... ./build.sh test   # also runs auval, Steinberg's validator and the test 
 
 **Linux:** see the top of [`linux/build.sh`](linux/build.sh).
 
-**New release:** raise the version in `src/Version.h`, `pkg/Info.plist`, `mac/Info.plist`, `win/cilpa.rc` and `win/README.txt`, put the installers in `downloads/`, update the links above, and last of all raise the number in `latest.json`. That number is what makes older copies show "Update available".
+**New release:** raise the version in `src/Version.h`, `pkg/Info.plist`, `mac/Info.plist`, `win/cilpa.rc` and `win/README.txt`, `latest.json` and the links above, and put the installers in `downloads/`, all on a branch. Make a draft release from that branch. When it is published, [a workflow](.github/workflows/published.yml) copies the branch to `main`. The number in `latest.json` there is what makes older copies show "Update available".
 
 ## Where things are
 

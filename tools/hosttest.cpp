@@ -1,5 +1,7 @@
 // Test host, for Windows, Mac and Linux: loads the plug-in the way a music app does.
 //   hosttest <Cilpa.vst3> play <dir> <first> <every>   plays presets, writes a wav of each
+//   hosttest <Cilpa.vst3> info                         maker, name, version and ID in every field a host can read
+//   hosttest <Cilpa.vst3> save|open <file>             saves an edited sound as a song would, or opens one and compares
 //   hosttest <Cilpa.vst3> check                        parameters, program list, automation, saved state
 //   hosttest <Cilpa.vst3> window <seconds> [dir]       opens the plug-in window, plays a chord and reports what the window sends
 #include "../src/CilpaEngine.h"
@@ -99,6 +101,33 @@ static int play(Rig& g, const std::string& dir, int first, int every) {
         g.active(false); char name[32]; snprintf(name, sizeof name, "/%02d.f32", i + 1); wav(dir + name, L, R);
     }
     return 0;
+}
+
+// Every place a host can read the names from, straight from the plug-in's factory.
+static int info(const char* path) {
+    std::string err; auto module = VST3::Hosting::Module::create(path, err); if (!module) { printf("FAIL load: %s\n", err.c_str()); return 1; }
+    auto f = module->getFactory().get(); PFactoryInfo fi; f->getFactoryInfo(&fi);
+    printf("factory   maker [%.64s] url [%.256s] email [%.128s]\n", fi.vendor, fi.url, fi.email);
+    FUnknownPtr<IPluginFactory2> f2(f); FUnknownPtr<IPluginFactory3> f3(f);
+    for (int32 i = 0; i < f->countClasses(); ++i) {
+        PClassInfo a; if (f->getClassInfo(i, &a) == kResultOk) printf("class     name [%.64s] id %s\n", a.name, VST3::UID(a.cid).toString().c_str());
+        PClassInfo2 b; if (f2 && f2->getClassInfo2(i, &b) == kResultOk) printf("class 2   name [%.64s] maker [%.64s] version [%.64s]\n", b.name, b.vendor, b.version);
+        PClassInfoW w; if (f3 && f3->getClassInfoUnicode(i, &w) == kResultOk) printf("unicode   name [%s] maker [%s] version [%s]\n", StringConvert::convert(w.name, 64).c_str(), StringConvert::convert(w.vendor, 64).c_str(), StringConvert::convert(w.version, 64).c_str());
+    }
+    return 0;
+}
+
+// A song, as far as the plug-in is concerned: "save" writes an edited preset's state, "open" reads one and compares.
+static int song(Rig& g, bool save, const char* path) {
+    auto body = [](std::string s) { size_t a = s.find("\nversion "), b = s.find('\n', a + 1); return a == s.npos ? s : s.erase(a, b - a); };
+    if (save) {
+        g.active(true); g.param(1000, 7. / (cilpa::kNumPresets - 1)); g.block(512);
+        for (int i = 0; i < cilpa::kNumParams; ++i) if (i % 3 == 1) g.param(ParamID(i), .37);
+        g.block(512); std::string s = g.state(); FILE* f = fopen(path, "wb"); fwrite(s.data(), 1, s.size(), f); fclose(f); printf("saved %d bytes\n", int(s.size())); return 0;
+    }
+    std::string s; FILE* f = fopen(path, "rb"); if (!f) { expect(false, "song file"); return failures; } char b[4096]; while (size_t n = fread(b, 1, sizeof b, f)) s.append(b, n); fclose(f);
+    expect(body(g.state()) != body(s), "starts out different from the song"); MemoryStream m(s.data(), TSize(s.size()));
+    expect(g.comp->setState(&m) == kResultOk, "song opens"); expect(body(g.state()) == body(s), "every setting and the preset are as saved"); return failures;
 }
 
 static int check(Rig& g) {
@@ -245,10 +274,11 @@ static int window(Rig& g, double seconds) {
 #endif
 
 int main(int argc, char** argv) {
+    if (argc > 2 && !strcmp(argv[2], "info")) return info(argv[1]);
     setvbuf(stdout, nullptr, _IONBF, 0); if (argc < 3) return 2;
     HostApplication app; PluginContextFactory::instance().setPluginContext(&app); int result = 1;
     { Rig g; if (!g.load(argv[1])) { printf("FAIL could not start the plug-in\n"); return 1; }
-      std::string mode = argv[2]; if (mode == "play") result = play(g, argv[3], atoi(argv[4]), atoi(argv[5])); else if (mode == "check") result = check(g);
+      std::string mode = argv[2]; if (mode == "play") result = play(g, argv[3], atoi(argv[4]), atoi(argv[5])); else if (mode == "check") result = check(g); else if (mode == "save" || mode == "open") result = song(g, mode == "save", argv[3]);
 #ifdef __APPLE__
       else result = window(g, argc > 3 ? atof(argv[3]) : 5, argc > 4 ? argv[4] : ".");
 #else

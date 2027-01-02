@@ -44,7 +44,8 @@ cp "$WV/build/native/x64/WebView2Loader.dll" "$B/Contents/x86_64-win/"
 cat ../LICENSE <(echo) ../THIRD-PARTY-LICENSES.txt > "$B/Contents/Resources/Licenses.txt" # update that file when the SDK, WebView2 or the compiler changes
 echo "built $B"; x86_64-w64-mingw32-objdump -p "$B/Contents/x86_64-win/Cilpa.vst3" | grep "DLL Name" | sort | tr -s '\n\t' ' '; echo
 
-if [ -e installer.nsi ]; then makensis -V2 -DVER="$VER" -DBUNDLE="$B" -DOUT="$OUT/Cilpa-alpha-$VER-win.exe" installer.nsi; echo "built $OUT/Cilpa-alpha-$VER-win.exe"; fi
+$CXX $FLAGS -Wall -municode $LINK -o "$OUT/oldcopies.exe" ../tools/oldcopies.cpp -lole32 -luuid -lshell32 -luserenv
+if [ -e installer.nsi ]; then makensis -DOLDCOPIES="$OUT/oldcopies.exe" -V2 -DVER="$VER" -DBUNDLE="$B" -DOUT="$OUT/Cilpa-$VER-win.exe" installer.nsi; echo "built $OUT/Cilpa-$VER-win.exe"; fi
 
 if [ "${1:-}" = tests ]; then
   H=("$P"/common/{memorystream,readfile,commonstringconvert,threadchecker_win32}.cpp "$P"/vst/hosting/{module_win32,module,hostclasses,parameterchanges,eventlist,pluginterfacesupport,processdata,connectionproxy,plugprovider}.cpp "$P"/vst/vstpresetfile.cpp "$P"/vst/utility/{stringconvert,testing,vst2persistence}.cpp)

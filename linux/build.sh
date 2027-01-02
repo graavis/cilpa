@@ -37,9 +37,10 @@ awk -v f="$FONT" '/<script src="cilpa.js">/ {
 cat ../LICENSE <(echo) ../THIRD-PARTY-LICENSES.txt > "$B/Contents/Resources/Licenses.txt"
 echo "built $B"; for f in "$A"/*; do echo "$(basename "$f") needs: $(objdump -p "$f" | awk '/NEEDED/ {printf "%s ", $2}') up to $(objdump -T "$f" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)"; done
 
+$ZIG $FLAGS $WARN -s ../tools/oldcopies.cpp -o "$OUT/oldcopies" -ldl
 if [ -e install.sh ]; then
-  N="Cilpa-alpha-$VER-linux"; rm -rf "${OUT:?}/$N"; mkdir "$OUT/$N"; cp -R "$B" "$OUT/$N/"; cp install.sh ../LICENSE ../THIRD-PARTY-LICENSES.txt "$OUT/$N/"; sed "s/@VER@/$VER/g" README.txt > "$OUT/$N/README.txt"
-  chmod 755 "$OUT/$N/install.sh" "$OUT/$N/Cilpa.vst3/Contents/x86_64-linux/"*
+  N="Cilpa-$VER-linux"; rm -rf "${OUT:?}/$N"; mkdir "$OUT/$N"; cp -R "$B" "$OUT/$N/"; cp "$OUT/oldcopies" install.sh ../LICENSE ../THIRD-PARTY-LICENSES.txt "$OUT/$N/"; sed "s/@VER@/$VER/g" README.txt > "$OUT/$N/README.txt"
+  chmod 755 "$OUT/$N/install.sh" "$OUT/$N/oldcopies" "$OUT/$N/Cilpa.vst3/Contents/x86_64-linux/"*
   tar -C "$OUT" --owner=0 --group=0 --numeric-owner --sort=name -czf "$OUT/$N.tar.gz" "$N"; echo "built $OUT/$N.tar.gz"
 fi
 

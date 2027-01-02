@@ -1,4 +1,4 @@
-// Cilpa (alpha): the sound engine. Plain C++17 with no dependencies.
+// Cilpa: the sound engine. Plain C++17 with no dependencies.
 //
 // Each note owns a "tape": a short performance of a stepped, pocket-calculator
 // style waveform, shaped by the eight digits. The tape is never stored. A grain

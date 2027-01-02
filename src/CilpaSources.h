@@ -1,4 +1,4 @@
-// Cilpa (alpha): the recorded tapes. Each one is performed by a small physical or
+// Cilpa: the recorded tapes. Each one is performed by a small physical or
 // additive model when the plug-in loads, then kept in memory for the grains to cut.
 // All of them loop without a seam and are tuned to middle C.
 #pragma once

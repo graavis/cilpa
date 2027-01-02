@@ -1,4 +1,4 @@
-// Cilpa (alpha): describes the parameters and presets to the interface as JSON.
+// Cilpa: describes the parameters and presets to the interface as JSON.
 #pragma once
 #include "CilpaEngine.h"
 #include "Version.h"

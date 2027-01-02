@@ -1,4 +1,4 @@
-// Cilpa (alpha) for Linux: the line between the plug-in and its window program.
+// Cilpa for Linux: the line between the plug-in and its window program.
 // Each message is a four-byte length and then that many bytes; the first byte says what it is.
 #pragma once
 #include <cerrno>

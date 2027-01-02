@@ -1,4 +1,4 @@
-// Cilpa (alpha): what the VST3 plug-in and its window need from each other, on Windows, Mac and Linux.
+// Cilpa: what the VST3 plug-in and its window need from each other, on Windows, Mac and Linux.
 #pragma once
 #include "CilpaEngine.h"
 #include <clocale>

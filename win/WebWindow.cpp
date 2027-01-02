@@ -1,4 +1,4 @@
-// Cilpa (alpha) for Windows: the plug-in window, a WebView2 control showing the same page as on the Mac.
+// Cilpa for Windows: the plug-in window, a WebView2 control showing the same page as on the Mac.
 #include "../src/UiLink.h"
 #include <functional>
 #include <memory>

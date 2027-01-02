@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-  <title>Cilpa (alpha)</title>
+  <title>Cilpa</title>
   <welcome file="welcome.html"/>
   <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64"/>
   <domains enable_localSystem="true" enable_currentUserHome="false"/>

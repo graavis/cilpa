@@ -7,17 +7,17 @@
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Cilpa</string>
   <key>CFBundlePackageType</key><string>BNDL</string>
-  <key>CFBundleShortVersionString</key><string>0.5.0</string>
-  <key>CFBundleVersion</key><string>0.5.0</string>
+  <key>CFBundleShortVersionString</key><string>0.6.0</string>
+  <key>CFBundleVersion</key><string>0.6.0</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>AudioComponents</key><array><dict>
     <key>type</key><string>aumu</string>
     <key>subtype</key><string>Clpa</string>
     <key>manufacturer</key><string>Dvis</string>
-    <key>name</key><string>Cilpa: Cilpa (alpha)</string>
+    <key>name</key><string>internetdraugi: Cilpa</string>
     <key>description</key><string>Granular loop synthesizer</string>
-    <key>version</key><integer>1280</integer>
+    <key>version</key><integer>1536</integer>
     <key>factoryFunction</key><string>CilpaFactory</string>
     <key>sandboxSafe</key><true/>
     <key>tags</key><array><string>Synthesizer</string></array>

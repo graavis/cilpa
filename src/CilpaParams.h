@@ -1,4 +1,4 @@
-// Cilpa (alpha): parameter table and factory presets.
+// Cilpa: parameter table and factory presets.
 #pragma once
 #include <cmath>
 #include <cstdio>

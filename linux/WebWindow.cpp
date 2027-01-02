@@ -1,4 +1,4 @@
-// Cilpa (alpha) for Linux: the plug-in's side of its window. The page runs in a small program of its own
+// Cilpa for Linux: the plug-in's side of its window. The page runs in a small program of its own
 // (window.cpp), so the plug-in never loads GTK or WebKit into the music app, where another version may live.
 #include "../src/UiLink.h"
 #include "Wire.h"

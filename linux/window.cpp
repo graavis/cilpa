@@ -1,4 +1,4 @@
-// Cilpa (alpha) for Linux: the program that shows the plug-in window. The plug-in starts it.
+// Cilpa for Linux: the program that shows the plug-in window. The plug-in starts it.
 //   cilpa-window <X11 window to live in> <width> <height>    with the line to the plug-in as file 3
 // GTK 3 and WebKitGTK are found when it runs, so one build suits every distribution that has them.
 #include "../src/Version.h"

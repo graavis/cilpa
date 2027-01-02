@@ -1,4 +1,4 @@
-// Cilpa (alpha): Audio Unit v2 instrument, written straight against the
+// Cilpa: Audio Unit v2 instrument, written straight against the
 // AudioToolbox plug-in interface. The view is the bundled HTML page.
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AUCocoaUIView.h>

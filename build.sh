@@ -44,26 +44,27 @@ grep -qF '].join("\n"))' "$V/Contents/Resources/index.html"
 for b in "$C" "$V"; do codesign --force --timestamp=none -s "${SIGN_APP:--}" "$b"; codesign --verify --strict "$b"; done
 
 # the installer
-chmod 755 pkg/scripts/postinstall # the installer fails if this is not executable
+S=$B/scripts; mkdir -p "$S"; cp -R pkg/scripts "$S/au"; cp -R pkg/scripts-vst3 "$S/vst3"; cp pkg/scripts/clean.sh "$S/vst3/"
+chmod 755 "$S"/*/* # the installer fails if these are not executable
 package() { # <folder> <bundle name> <identifier> <where it goes> <output> [more]
   local root=$1 name=$2 id=$3 to=$4 out=$5; shift 5
   pkgbuild --root "$root" --component-plist /dev/stdin "$@" --identifier "$id" --version "$VER" --install-location "$to" "$B/$out" <<P
 <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><array><dict><key>RootRelativeBundlePath</key><string>$name</string><key>BundleIsRelocatable</key><false/><key>BundleIsVersionChecked</key><false/><key>BundleHasStrictIdentifier</key><true/><key>BundleOverwriteAction</key><string>upgrade</string></dict></array></plist>
 P
 }
-package "$B/au" Cilpa.component audio.cilpa.alpha.pkg /Library/Audio/Plug-Ins/Components CilpaComponent.pkg --scripts pkg/scripts
-package "$B/vst3" Cilpa.vst3 audio.cilpa.alpha.vst3.pkg /Library/Audio/Plug-Ins/VST3 CilpaVst3.pkg
+package "$B/au" Cilpa.component audio.cilpa.alpha.pkg /Library/Audio/Plug-Ins/Components CilpaComponent.pkg --scripts "$S/au"
+package "$B/vst3" Cilpa.vst3 audio.cilpa.alpha.vst3.pkg /Library/Audio/Plug-Ins/VST3 CilpaVst3.pkg --scripts "$S/vst3"
 cp pkg/welcome.html "$B/res/"
-productbuild --distribution pkg/distribution.xml --package-path "$B" --resources "$B/res" ${SIGN_PKG:+--sign "$SIGN_PKG"} "$B/Cilpa-alpha-$VER.pkg"
-pkgutil --expand-full "$B/Cilpa-alpha-$VER.pkg" "$B/check"; test -x "$B/check/CilpaComponent.pkg/Scripts/postinstall" || { echo "postinstall is not executable"; exit 1; }
+productbuild --distribution pkg/distribution.xml --package-path "$B" --resources "$B/res" ${SIGN_PKG:+--sign "$SIGN_PKG"} "$B/Cilpa-$VER.pkg"
+pkgutil --expand-full "$B/Cilpa-$VER.pkg" "$B/check"; for s in Component/postinstall Component/clean.sh Vst3/postinstall Vst3/clean.sh; do test -x "$B/check/Cilpa${s%/*}.pkg/Scripts/${s#*/}" || { echo "$s is not executable"; exit 1; }; done
 diff -r "$C" "$B/check/CilpaComponent.pkg/Payload/Cilpa.component"; diff -r "$V" "$B/check/CilpaVst3.pkg/Payload/Cilpa.vst3"
-echo "built $B/Cilpa-alpha-$VER.pkg"; lipo -info "$C/Contents/MacOS/Cilpa" "$V/Contents/MacOS/Cilpa"
+echo "built $B/Cilpa-$VER.pkg"; lipo -info "$C/Contents/MacOS/Cilpa" "$V/Contents/MacOS/Cilpa"
 
 if [ "${1:-}" = test ]; then
   T="$HOME/Library/Audio/Plug-Ins/Components/Cilpa build test.component"
   [ -e "$T" ] && { echo "a test copy already exists at $T, stopping"; exit 1; }
   mkdir -p "$(dirname "$T")"; trap 'rm -rf "$T"' EXIT; cp -R "$C" "$T"
-  for set in ":CFBundleIdentifier audio.cilpa.buildtest" ":AudioComponents:0:subtype ClpT" ":AudioComponents:0:name Cilpa: Cilpa (build test)"; do /usr/libexec/PlistBuddy -c "Set $set" "$T/Contents/Info.plist"; done
+  for set in ":CFBundleIdentifier audio.cilpa.buildtest" ":AudioComponents:0:subtype ClpT" ":AudioComponents:0:name internetdraugi: Cilpa (build test)"; do /usr/libexec/PlistBuddy -c "Set $set" "$T/Contents/Info.plist"; done
   codesign --force --timestamp=none -s - "$T"
   sleep 12 # macOS needs a moment to notice the new component
   clang++ -std=c++17 -fobjc-arc -O1 tools/hosttest.mm -o "$B/hosttest" $FW

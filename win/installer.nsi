@@ -1,19 +1,20 @@
-; Cilpa (alpha) for Windows: the installer. Built by build.sh with NSIS.
+; Cilpa for Windows: the installer. Built by build.sh with NSIS.
 Unicode true
 !include MUI2.nsh
 !include LogicLib.nsh
 !include x64.nsh
 !include WinVer.nsh
-Name "Cilpa (alpha)"
+Name "Cilpa"
 OutFile "${OUT}"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
-BrandingText "Cilpa (alpha) ${VER}"
+BrandingText "Cilpa ${VER}"
 VIProductVersion "${VER}.0"
-VIAddVersionKey "ProductName" "Cilpa (alpha)"
-VIAddVersionKey "FileDescription" "Cilpa (alpha) installer"
+VIAddVersionKey "ProductName" "Cilpa"
+VIAddVersionKey "FileDescription" "Cilpa installer"
 VIAddVersionKey "FileVersion" "${VER}"
 VIAddVersionKey "ProductVersion" "${VER}"
+VIAddVersionKey "CompanyName" "internetdraugi"
 VIAddVersionKey "LegalCopyright" ""
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Cilpa"
 !define WV "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -24,7 +25,7 @@ Var Failed
 !define MUI_UNICON "cilpa.ico"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "side.bmp"
 !define MUI_WELCOMEFINISHPAGE_BITMAP_STRETCH AspectFitHeight
-!define MUI_WELCOMEPAGE_TITLE "Cilpa (alpha) ${VER}"
+!define MUI_WELCOMEPAGE_TITLE "Cilpa ${VER}"
 !define MUI_WELCOMEPAGE_TEXT "A granular loop synthesizer, as a 64-bit VST3 instrument.$\r$\n$\r$\nClose your music app before you continue. If an earlier version is installed, this one replaces it, and songs made with it still open.$\r$\n$\r$\nIt goes into the folder where music apps look for VST3 plug-ins:$\r$\nC:\Program Files\Common Files\VST3"
 !define MUI_FINISHPAGE_TITLE "Cilpa is installed"
 !define MUI_FINISHPAGE_TEXT "Open your music app and look for Cilpa among the VST3 instruments. If it is not there, rescan plug-ins in the app's settings."
@@ -94,13 +95,23 @@ Section
     MessageBox MB_ICONSTOP "Some files could not be written. Cilpa may not be complete, so please run this installer again." /SD IDOK
     Abort "Some files could not be written."
   ${EndIf}
-  WriteRegStr HKLM "${KEY}" "DisplayName" "Cilpa (alpha)"
+  WriteRegStr HKLM "${KEY}" "DisplayName" "Cilpa"
+  WriteRegStr HKLM "${KEY}" "Publisher" "internetdraugi"
   WriteRegStr HKLM "${KEY}" "DisplayVersion" "${VER}"
   WriteRegStr HKLM "${KEY}" "DisplayIcon" "$PROGRAMFILES64\Cilpa\cilpa.ico"
   WriteRegStr HKLM "${KEY}" "UninstallString" '"$PROGRAMFILES64\Cilpa\Uninstall Cilpa.exe"'
   WriteRegDWORD HKLM "${KEY}" "EstimatedSize" 1600
   WriteRegDWORD HKLM "${KEY}" "NoModify" 1
   WriteRegDWORD HKLM "${KEY}" "NoRepair" 1
+
+  ; Copies elsewhere, such as in a user's own VST3 folder, would show up next to the new one. This removes Cilpa only.
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\oldcopies.exe" "${OLDCOPIES}"
+  nsExec::ExecToLog '"$PLUGINSDIR\oldcopies.exe" "$Target"'
+  Pop $0
+  ${If} $0 != 0
+    MessageBox MB_ICONEXCLAMATION "The new Cilpa is installed, but an old copy in another folder could not be removed. Close your music app and run this installer again." /SD IDOK
+  ${EndIf}
 
   ; The window needs WebView2. Windows 11 has it, and nearly every Windows 10.
   SetRegView 32

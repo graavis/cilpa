@@ -1,4 +1,4 @@
-Cilpa (alpha) @VER@ for Linux
+Cilpa @VER@ for Linux
 A granular loop synthesizer. 51 presets.
 
 You need: a 64-bit Intel or AMD computer, a Linux from 2018 or later, and a music app that loads
@@ -9,7 +9,7 @@ To install
 1. Close your music app.
 2. Unpack this download, open a terminal in its folder and run:   ./install.sh
    (Or copy the Cilpa.vst3 folder into .vst3 in your home folder.)
-3. Open your music app and find Cilpa (alpha) among the VST3 instruments. If it is missing, rescan plug-ins.
+3. Open your music app and find Cilpa among the VST3 instruments. If it is missing, rescan plug-ins.
 
 Playing
 Click the preset name to see all presets. Drag knobs up and down, Shift for fine steps, double-click to reset.

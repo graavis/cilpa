@@ -1,0 +1,4 @@
+#!/bin/sh
+# $2 is the folder the VST3 went into, $3 the disk.
+"$(dirname "$0")/clean.sh" "$2/Cilpa.vst3" audio.cilpa.alpha.vst3 VST3 "$3"
+exit 0

@@ -1,5 +1,5 @@
 "use strict";
-// Cilpa (alpha): the behaviour of the plug-in window. The page supplies the look and,
+// Cilpa: the behaviour of the plug-in window. The page supplies the look and,
 // if it wants, window.CILPA_LAYOUT with its own knob groups.
 const $ = id => document.getElementById(id);
 const send = m => { const h = window.webkit && webkit.messageHandlers && webkit.messageHandlers.cilpa; if (h) h.postMessage(m); else if (window.onCilpaMessage) window.onCilpaMessage(m); };
